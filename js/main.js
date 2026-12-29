@@ -1,6 +1,7 @@
 import katex from 'katex';
 import Lenis from 'lenis';
 import { Sheet } from './field.js';
+import { Ribbon } from './ribbon.js';
 import { BANK, MISCONCEPTIONS, GROUPS } from './questions.js';
 import { createSession, answer, nextQuestion, update, PRIOR, NAMED } from './engine.js';
 
@@ -34,49 +35,46 @@ function showCaps(list, p) {
 }
 
 /* ---------- 1. zoom into a curve ---------- */
-const F = (x, z) => 0.95 * Math.sin(1.1 * x + 0.6 * z) + 0.5 * Math.sin(2.7 * x - 1.9 * z + 1) + 0.3 * Math.sin(5.3 * x + 2.1 * z + 2) + 0.15 * Math.sin(9.7 * x - 3.1 * z) + 0.05 * Math.sin(21 * x + 5 * z);
-const X0 = 0.62, Z0 = 0.2, F0 = F(X0, Z0), W0 = 2.6;
-const SLOPE = (F(X0 + 1e-5, Z0) - F(X0 - 1e-5, Z0)) / 2e-5;
 const phone = innerWidth < 860;
-let field, terrain;
-try { const nz = phone ? 41 : 61; field = new Sheet($('#field'), phone ? 181 : 281, nz, (nz - 1) / 2 + 4); } catch { document.documentElement.classList.add('no-gl'); }
+let ribbon, terrain, born = 0, spin = 0, mx = 0, my = 0, sx = 0, sy = 0;
+// The writing on the strip is drawn with KaTeX's fonts, so wait for them first.
+Promise.all(['italic 40px KaTeX_Math', '40px KaTeX_Main', '40px KaTeX_Size2'].map(f => document.fonts.load(f, 'x∫'))).catch(() => {}).then(() => {
+  try { ribbon = new Ribbon($('#field'), phone); born = performance.now(); } catch { document.documentElement.classList.add('no-gl'); }
+});
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; } }, { passive: true });
 $('#eqL').innerHTML = tex(String.raw`\tfrac{d}{dx}\sin(x^2)=\cos(x^2)`);
 $('#eqR').innerHTML = tex(String.raw`\cdot\,2x`);
 const zoomCaps = caps('#zoom'), zoomEl = $('#zoom'), ans = $('#answer'), line = $('#limeLine'), gap = $('#gap');
-let lastZoom = -1;
-function drawZoom(force) {
-  const { p, on } = prog(zoomEl);
+const YAW = -1.00; // the angle where the knot looks fullest
+let lastT = 0, lastKey = '', slow = 0;
+function drawZoom(t) {
+  const { p, on } = prog(zoomEl), dt = Math.min(50, t - lastT); lastT = t;
   if (!on) return;
   const portrait = innerWidth < innerHeight;
-  if (!force && Math.abs(p - lastZoom) < 1e-5) return;
-  lastZoom = p;
   showCaps(zoomCaps, p);
-  const z = span(p, 0.13, 0.8), w = W0 * 10 ** (-3 * z);
-  let bend = 0;
-  for (let u = -1; u <= 1; u += 0.05) bend = Math.max(bend, Math.abs(F(X0 + w * u, Z0) - F0 - SLOPE * w * u) / w);
-  $('#mag').textContent = '×' + Math.round(W0 / w).toLocaleString('en');
-  $('#bend').textContent = bend > 0.1 ? Math.round(bend * 100) + '%' : (bend * 100).toFixed(2) + '%';
-  $('.scope').style.opacity = 1 - span(p, 0.8, 0.85);
-  $('#veil').style.opacity = 1 - span(p, 0.58, 0.66);
-  const land = span(p, 0.8, 0.88);
-  if (field && land < 1) {
-    field.resize();
-    const { nx, nz, limeRow } = field;
-    field.fill((i, j, o) => {
-      const u = (i / (nx - 1) - 0.5) * 7.6, v = (j - limeRow) / (nz - 1) * 5.4;
-      o[0] = u; o[2] = v; o[1] = (F(X0 + w * u, Z0 + w * v) - F0) / w;
-    });
-    const c = span(p, 0.3, 0.76), th = Math.atan(SLOPE) * c, cam = field.camera;
-    const d = portrait ? 1.35 : 1;
-    cam.position.set(lerp(-2.1, 0, c) * d, lerp(3.1, 0, c) * d, lerp(5.2, 5.6, c) * d);
-    cam.up.set(-Math.sin(th), Math.cos(th), 0);
-    cam.lookAt(0, 0, 0);
-    const s = 1 - span(p, 0.3, 0.7);
-    field.shift(portrait ? 0 : 0.27 * s, portrait ? -0.2 * s : 0.03 * s);
-    field.uni.a.value = 1 - span(p, 0.62, 0.79);
-    field.limeMat.linewidth = lerp(3.5, 4, c);
-    field.render();
+  // in, pause where the step can be read, then all the way in
+  const zr = portrait ? 0.24 : 0.265, z = p < 0.34 ? zr * span(p, 0.1, 0.34) : p < 0.48 ? zr + 0.03 * (p - 0.34) / 0.14 : lerp(zr + 0.03, 1, clamp((p - 0.48) / 0.3) ** 1.25), land = span(p, 0.8, 0.86);
+  $('.scope').style.opacity = 1 - span(p, 0.79, 0.83);
+  $('#veil').style.opacity = 1 - span(p, 0.1, 0.18);
+  if (ribbon && land < 1) {
+    ribbon.resize();
+    if (!calm) spin += dt * 0.00012;
+    sx = lerp(sx, mx, 0.05); sy = lerp(sy, my, 0.05);
+    const s = 1 - span(z, 0.02, 0.24), w = calm ? 1 : span(t - born, 0, 2600);
+    const view = { z, spin: calm ? YAW : YAW + 0.4 * Math.sin(spin) + sx * 0.5, tilt: calm ? 0 : sy * 0.3, x: portrait ? 0 : 0.23 * s, y: portrait ? -0.17 * s : 0, write: w, portrait };
+    const key = [z.toFixed(5), z < 0.28 ? view.spin.toFixed(4) + view.tilt.toFixed(4) : '', w.toFixed(3), ribbon.w, ribbon.h].join();
+    if (key !== lastKey) {
+      lastKey = key;
+      slow = dt > 42 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow > 14 && (ribbon.level || 0) < 2) { ribbon.easeOff(); slow = 0; }
+    } else return finishZoom(p, land);
+    const { zoom, bend } = ribbon.frame(view);
+    $('#mag').textContent = '×' + Math.round(zoom);
+    $('#bend').textContent = bend > 0.1 ? Math.round(bend * 100) + '%' : (bend * 100).toFixed(1) + '%';
   }
+  finishZoom(p, land);
+}
+function finishZoom(p, land) {
   $('#field').style.opacity = 1 - land;
   // The straight line lands in the student's work and marks the missing factor.
   ans.style.opacity = span(p, 0.83, 0.89);
@@ -243,7 +241,7 @@ const stuck = id => CLASS.filter(s => s[id] >= NAMED).length;
 const order = [...IDS].sort((a, b) => stuck(b) - stuck(a));
 const colX = i => -3 + i * 1.2;
 const you = Object.fromEntries(IDS.map(id => [id, PRIOR]));
-let sel = order[0], hx = colX(IDS.indexOf(sel)), yaw = 0, yawTo = 0, terrainDirty = true, lastT = -1;
+let sel = order[0], hx = colX(IDS.indexOf(sel)), yaw = 0, yawTo = 0, terrainDirty = true, lastQ = -1;
 function youChanged() { terrainDirty = true; const c = $$('#rows .cells'); c.forEach(el => el.lastElementChild.style.setProperty('--p', S.p[el.dataset.m])); }
 function fillTerrain() {
   const { nx } = terrain;
@@ -265,8 +263,8 @@ function drawTerrain() {
   if (Math.abs(tx - hx) > 0.002) { hx = calm ? tx : lerp(hx, tx, 0.1); moving = true; }
   if (Math.abs(yawTo - yaw) > 0.0005) { yaw = lerp(yaw, yawTo, 0.12); moving = true; }
   const enter = clamp(1 - box.top / innerHeight), q = p + enter;
-  if (!terrainDirty && !moving && Math.abs(q - lastT) < 1e-5 && terrain.w === cvT.clientWidth) return;
-  lastT = q; terrain.resize();
+  if (!terrainDirty && !moving && Math.abs(q - lastQ) < 1e-5 && terrain.w === cvT.clientWidth) return;
+  lastQ = q; terrain.resize();
   if (terrainDirty) { fillTerrain(); terrainDirty = false; }
   const portrait = innerWidth < innerHeight, k = span(p, 0, 0.62), cam = terrain.camera, d = portrait ? 1.75 : 1;
   const a = yaw + lerp(-0.1, 0.42, k), dist = lerp(1.7, 8.3 * d, k), hgt = lerp(0.35, 3.7 * d, k);
@@ -328,11 +326,10 @@ const loupe = $('.loupe'), tangles = [...Object.values(bars), big, endT];
 let vw = innerWidth, vh = innerHeight;
 function frame(t) {
   lenis?.raf(t);
-  const re = vw !== innerWidth || vh !== innerHeight; vw = innerWidth; vh = innerHeight;
-  drawZoom(re); drawDoubt(); drawOut(); drawTerrain(); drawEnd();
+  vw = innerWidth; vh = innerHeight;
+  drawZoom(t); drawDoubt(); drawOut(); drawTerrain(); drawEnd();
   if (!calm) { const b = loupe.getBoundingClientRect(); if (b.top < vh && b.bottom > 0) loupe.style.setProperty('--z', lerp(1.05, 1.7, clamp(1 - b.top / vh))); }
   tangles.forEach(x => x.tick());
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-document.fonts?.ready.then(() => { lastZoom = -1; });
