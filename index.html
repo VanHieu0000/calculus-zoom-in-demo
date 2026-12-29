@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tangent: calculus practice that finds the exact mistake</title>
+<meta name="description" content="Concept demo of a college calculus practice platform. It finds the step where thinking went wrong, names the misconception and gives targeted practice.">
+<meta property="og:title" content="Every mistake looks simple up close.">
+<meta property="og:description" content="Concept demo: calculus practice that finds the exact mistake.">
+<meta property="og:image" content="https://vanhieu0000.github.io/calculus-zoom-in-demo/media/og.jpg">
+<meta name="theme-color" content="#0b1238">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1238'/%3E%3Cpath d='M5 25Q15 25 27 7' stroke='%23f6f3ea' stroke-width='2' fill='none'/%3E%3Cpath d='M7 27 28 11' stroke='%23c9f73a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/instrument-sans-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#practice">Skip to the practice demo</a>
+<header class="nav">
+  <a class="logo" href="#top" aria-label="Tangent, back to top"><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M2 21Q15 21 29 3"/><path class="t" d="M6 23 32 6"/></svg>Tangent</a>
+  <nav aria-label="Main"><a href="#names">Misconceptions</a><a href="#practice">Practice</a><a href="#class">For instructors</a></nav>
+  <a class="btn small" href="#practice">Try 8 questions</a>
+</header>
+
+<main id="top">
+<section class="zoom" id="zoom" aria-label="Zooming into a curve until it becomes a straight line">
+  <div class="stage">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <i class="veil" id="veil" aria-hidden="true"></i>
+    <div class="hero-copy" data-cap="0 .12">
+      <h1>Every mistake looks simple up close.</h1>
+      <p>Calculus practice that finds the exact step where your thinking turned, gives it a name, and helps you fix it.</p>
+      <a class="btn" href="#practice">Try 8 questions</a>
+    </div>
+    <p class="cap" data-cap=".18 .31">From far away, a wrong answer is a tangle.</p>
+    <p class="cap" data-cap=".38 .56">Move closer and it starts to have a shape.</p>
+    <p class="cap" data-cap=".64 .79">Close enough, any smooth curve is a straight line. That is the derivative.</p>
+    <div class="answer" id="answer">
+      <p class="who">One student's answer</p>
+      <div class="eq"><span id="eqL"></span><span class="gap" id="gap"><span id="eqR"></span></span></div>
+      <p class="verdict">Not “bad at calculus”. One missing factor.</p>
+    </div>
+    <i id="limeLine" aria-hidden="true"></i>
+    <dl class="scope" aria-hidden="true"><div><dt>Zoom</dt><dd id="mag">×1</dd></div><div><dt>Bend left in the line</dt><dd id="bend"></dd></div></dl>
+  </div>
+</section>
+
+<section class="doubt" id="doubt">
+  <div class="stage">
+    <div class="lens"><video muted loop playsinline preload="none" poster="media/doubt.jpg" data-src="media/doubt.mp4" aria-label="A student sitting against a wall, head in hand, reading notes"></video></div>
+    <h2>“I'm bad at maths” is not a diagnosis.</h2>
+  </div>
+</section>
+
+<section class="names" id="names">
+  <div class="names-side">
+    <h2>So we point at the exact spot.</h2>
+    <div class="loupe"><video muted loop playsinline preload="none" poster="media/point.jpg" data-src="media/point.mp4" aria-label="A teacher's finger pointing to one line in a student's notebook"></video></div>
+  </div>
+  <ol class="kinds" id="kinds"></ol>
+</section>
+
+<section class="practice" id="practice">
+  <div class="head"><h2>Try it. Get some wrong.</h2>
+  <p>Eight real questions. Each wrong option was written to catch one specific way of thinking, so the engine learns from the mistake you pick.</p></div>
+  <div class="bench">
+    <div class="sheet" id="sheet" aria-live="polite"></div>
+    <aside class="tangles" aria-label="How likely each misconception is">
+      <h3>What the engine thinks</h3>
+      <p>Tangled means likely. Straight means clear.</p>
+      <ul id="tangles"></ul>
+    </aside>
+  </div>
+</section>
+
+<section class="engine" id="engine">
+  <h2>One wrong answer is a hint. Two are a pattern.</h2>
+  <svg id="bigTangle" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+  <div class="engine-row">
+    <p class="big" aria-live="polite"><span id="bigP">20%</span><small id="bigS"></small></p>
+    <div class="push">
+      <p>A student meets a chain rule question.</p>
+      <button class="btn" data-ev="match">Drops the inner derivative</button>
+      <button class="btn line" data-ev="right">Gets it right</button>
+      <button class="link" data-ev="reset">Start over</button>
+    </div>
+    <p class="note">Each answer updates a probability with Bayes' rule, the base of knowledge tracing. The numbers here are set by hand for the demo. In the real product they are fitted from your students' answers.</p>
+  </div>
+</section>
+
+<section class="out" id="out" aria-label="Zooming out from one page to a whole hall">
+  <div class="stage">
+    <div class="layer" id="l2"><video muted loop playsinline preload="none" poster="media/hall.jpg" data-src="media/hall.mp4"></video></div>
+    <div class="layer" id="l1"><img src="media/desk.jpg" alt="A student's desk from above, with notebooks, a lamp and a calculator" loading="lazy"></div>
+    <div class="layer" id="l0"><img src="media/page.jpg" alt="A hand drawing a figure on squared paper" loading="lazy"></div>
+    <i class="shade" aria-hidden="true"></i>
+    <p class="cap" data-cap="0 .2">Now zoom out. One page.</p>
+    <p class="cap" data-cap=".34 .56">One student, one evening.</p>
+    <p class="cap" data-cap=".74 1.1">One desk in a very large room.</p>
+  </div>
+</section>
+
+<section class="class" id="class">
+  <div class="stage">
+    <canvas id="terrain" tabindex="0" role="img" aria-label="3D landscape of a sample class. Each line is a student and each ridge is a misconception."></canvas>
+    <div class="class-copy">
+      <h2>See where the whole class is stuck.</h2>
+      <p>Every line is a student. Every ridge is the same mistake, made by many. The bright line is you, from the questions above.</p>
+    </div>
+    <div class="ridge">
+      <div class="chips" id="chips" role="group" aria-label="Choose a misconception"></div>
+      <p id="ridgeText" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section class="desk" id="instructor">
+  <div class="desk-top">
+    <h2>Walk in knowing what to teach.</h2>
+    <video muted loop playsinline preload="none" poster="media/lecture.jpg" data-src="media/lecture.mp4" aria-label="A full lecture hall seen from the back row"></video>
+  </div>
+  <div class="board">
+    <div class="rows" id="rows"></div>
+    <div class="lesson" id="lesson" aria-live="polite"></div>
+  </div>
+  <p class="note">Sample class of 36 invented students. Your own answers from this page are the last column, and they never leave your browser.</p>
+</section>
+
+<section class="oh" id="oh">
+  <div class="stage">
+    <video muted loop playsinline preload="none" poster="media/together.jpg" data-src="media/together.mp4" aria-label="A teacher leaning in beside a student to look at one line of work"></video>
+    <h2>“Oh. It was just that.”</h2>
+    <svg id="endTangle" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+    <i id="flood" aria-hidden="true"></i>
+  </div>
+</section>
+
+<section class="end" id="end">
+  <h2>Pick a mistake. Zoom in.</h2>
+  <a class="btn" href="#practice">Try 8 questions</a>
+</section>
+</main>
+<footer>
+  <p>Tangent is a working title for a concept demo. The diagnosis runs in your browser with sample class data.</p>
+  <p>Video and stills: <a href="https://mixkit.co/license/" rel="noopener">Mixkit</a>. Built with three.js, KaTeX and Lenis.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
